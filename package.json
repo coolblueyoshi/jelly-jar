@@ -1,0 +1,18 @@
+{
+  "name": "jelly-jar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "render": "node tools/render-jars.mjs",
+    "upload": "node tools/upload-jars.mjs",
+    "test": "node tools/test-worker.mjs"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "playwright": "^1.48.0",
+    "three": "0.128.0",
+    "wrangler": "^4.0.0"
+  }
+}

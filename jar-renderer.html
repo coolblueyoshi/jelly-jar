@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}</style></head>
+<body>
+<script src="../node_modules/three/build/three.min.js"></script>
+<script>
+/* Offline jar renderer. Draws exactly `count` beans, then captures turntable frames as WebP.
+   Draws the beans exactly where the physics step left them. */
+(function(){
+  var W=480,H=576;
+  var T=THREE, ren, sc, cam, J;
+  var palettes=[
+    ['#ff5c8a','#ffcf4a','#b6f23a','#5cd0ff','#ff8a3d','#b07cff','#fff6ea'],
+    ['#ff3d6e','#ff9f1c','#2ec4b6','#ffe66d','#9b5de5','#f15bb5','#ffffff'],
+    ['#e63946','#ffb703','#8ac926','#1982c4','#ff70a6','#6a4c93','#ffd6a5']
+  ];
+  var lidCols=['#ff5c8a','#5cd0ff','#ffcf4a','#b6f23a'];
+  var BASE=[[0,0],[1.2,0],[1.5,.12],[1.65,.5],[1.68,1.2],[1.68,3],[1.62,3.6],[1.35,4.05],[1,4.3],[.96,4.5],[.96,4.75]];
+  // sim = {w, beans:[x,y,z,qx,qy,qz,qw,...]} from the physics step. style = {pal, lid, rs, seed}
+  window.setup=function(sim,style){
+    var rs=style.rs, pal=palettes[style.pal], lidCol=lidCols[style.lid];
+    var prof=BASE.map(function(p){return [p[0]*rs,p[1]]});
+    ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+    ren.setSize(W,H);ren.setPixelRatio(1);document.body.appendChild(ren.domElement);
+    sc=new T.Scene();cam=new T.PerspectiveCamera(32,W/H,.1,60);cam.position.set(0,3.4,12.5);cam.lookAt(0,2.4,0);
+    sc.add(new T.AmbientLight(0xffffff,.62));
+    var dl=new T.DirectionalLight(0xffffff,.8);dl.position.set(4,8,6);sc.add(dl);
+    var tone=new T.DataTexture(new Uint8Array([90,175,255]),3,1,T.LuminanceFormat);
+    tone.minFilter=tone.magFilter=T.NearestFilter;tone.needsUpdate=true;
+    var INK=0x2b1b4a;J=new T.Group();sc.add(J);
+    var pv=prof.map(function(p){return new T.Vector2(p[0],p[1])});
+    var glass=new T.Mesh(new T.LatheGeometry(pv,56),new T.MeshPhongMaterial({color:0xcdeeff,transparent:true,opacity:.24,shininess:140,specular:0xffffff,side:T.DoubleSide,depthWrite:false}));
+    glass.renderOrder=3;J.add(glass);
+    J.add(new T.Mesh(new T.LatheGeometry(prof.map(function(p){return new T.Vector2(p[0]*1.012,p[1])}),56),new T.MeshBasicMaterial({color:INK,side:T.BackSide,transparent:true,opacity:.55})));
+    var neckR=prof[prof.length-1][0];
+    var rim=new T.Mesh(new T.TorusGeometry(neckR+.01,.09,10,48),new T.MeshPhongMaterial({color:0xeaf9ff,transparent:true,opacity:.7,shininess:100}));
+    rim.rotation.x=Math.PI/2;rim.position.y=4.75;J.add(rim);
+
+    // beans: one instance per simulated bean, exactly as the physics left them
+    var w=sim.w, b=sim.beans, N=b.length/7;
+    var pr=function(){var s=style.seed|0;return function(){s=s+0x6D2B79F5|0;var x=Math.imul(s^s>>>15,1|s);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}();
+    var detail=N>9000?[6,4]:N>2500?[8,6]:[14,10];
+    var bg=new T.SphereGeometry(1,detail[0],detail[1]);
+    var bm=new T.InstancedMesh(bg,new T.MeshToonMaterial({color:0xffffff,gradientMap:tone}),N);
+    var bo=N<=12000?new T.InstancedMesh(bg,new T.MeshBasicMaterial({color:INK,side:T.BackSide}),N):null;
+    var m4=new T.Matrix4(),qb=new T.Quaternion(),qz=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2),
+        ps=new T.Vector3(),s3=new T.Vector3(),col=new T.Color();
+    for(var i=0;i<N;i++){
+      var o=i*7;
+      ps.set(b[o],b[o+1],b[o+2]);
+      qb.set(b[o+3],b[o+4],b[o+5],b[o+6]).multiply(qz);   // ellipsoid long axis -> capsule long axis
+      s3.set(1.5*w*.98,w*.96,w*.96);m4.compose(ps,qb,s3);bm.setMatrixAt(i,m4);
+      if(bo){var ex=.14*w;s3.set(1.5*w*.98+ex,w*.96+ex,w*.96+ex);m4.compose(ps,qb,s3);bo.setMatrixAt(i,m4)}
+      col.set(pal[Math.floor(pr()*pal.length)]);bm.setColorAt(i,col);
+    }
+    bm.instanceMatrix.needsUpdate=true;bm.instanceColor.needsUpdate=true;
+    if(bo){bo.instanceMatrix.needsUpdate=true;J.add(bo)}J.add(bm);
+
+    var lidMat=new T.MeshToonMaterial({color:new T.Color(lidCol),gradientMap:tone});
+    var lr=neckR+.14;
+    var lid=new T.Mesh(new T.CylinderGeometry(lr,lr,.55,48),lidMat);lid.position.y=5.0;J.add(lid);
+    var lidO=new T.Mesh(new T.CylinderGeometry(lr,lr,.55,48),new T.MeshBasicMaterial({color:INK,side:T.BackSide}));
+    lidO.scale.set(1.05,1.12,1.05);lidO.position.y=5.0;J.add(lidO);
+    for(var ri=0;ri<2;ri++){var rg=new T.Mesh(new T.TorusGeometry(lr,.035,8,48),new T.MeshBasicMaterial({color:INK,transparent:true,opacity:.4}));rg.rotation.x=Math.PI/2;rg.position.y=4.9+ri*.2;J.add(rg)}
+    var lc=document.createElement('canvas');lc.width=512;lc.height=256;var cx=lc.getContext('2d');
+    cx.fillStyle='#fff6ea';cx.fillRect(0,0,512,256);cx.lineWidth=10;cx.strokeStyle='#2b1b4a';cx.strokeRect(5,5,502,246);
+    cx.textAlign='center';cx.fillStyle='#2b1b4a';cx.font='92px "Arial Rounded MT Bold", Arial, sans-serif';cx.fillText('JELLY',256,108);
+    cx.fillStyle='#ff5c8a';cx.fillText('JAR',256,205);
+    var bodyR=prof[4][0];
+    var label=new T.Mesh(new T.CylinderGeometry(bodyR+.03,bodyR+.03,1.25,48,1,true,-.95*1.68/bodyR,1.9*1.68/bodyR),new T.MeshBasicMaterial({map:new T.CanvasTexture(lc),polygonOffset:true,polygonOffsetFactor:-1}));
+    label.position.y=1.9;label.renderOrder=2;J.add(label);
+    var sh=document.createElement('canvas');sh.width=sh.height=128;var sx=sh.getContext('2d');
+    var gr=sx.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');sx.fillStyle=gr;sx.fillRect(0,0,128,128);
+    var shm=new T.Mesh(new T.PlaneGeometry(5.2*rs,5.2*rs),new T.MeshBasicMaterial({map:new T.CanvasTexture(sh),transparent:true,depthWrite:false}));
+    shm.rotation.x=-Math.PI/2;shm.position.y=-.02;sc.add(shm);
+    return {beans:N};
+  };
+  window.frame=function(i,n){
+    J.rotation.y=-.35+i*(Math.PI*2/n);
+    ren.render(sc,cam);
+    return ren.domElement.toDataURL('image/webp',.82);
+  };
+})();
+</script>
+</body></html>

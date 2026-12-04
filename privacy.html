@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JellyJar Privacy</title>
+<meta name="description" content="What JellyJar stores about you, and why.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2b1b4a;--panel:#3a2663;--ink:#fff6ea;--muted:#c9b8ee;--accent:#ff5c8a;--lime:#b6f23a;--gold:#ffcf4a;
+  --display:'Bagel Fat One','Arial Rounded MT Bold',system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;
+  background-image:radial-gradient(circle at 20% 0%,#4a2f85 0,transparent 45%)}
+a{color:var(--lime)}
+:focus-visible{outline:3px solid #5cd0ff;outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:24px 16px 56px}
+.logo{font-family:var(--display);font-size:1.8rem;margin:0;line-height:1;text-decoration:none;color:var(--ink);display:inline-block}
+.logo span{color:var(--accent)}
+.card{margin-top:24px;background:var(--panel);border-radius:24px;padding:28px;box-shadow:0 0 0 2px #ffffff14 inset}
+h1{font-family:var(--display);font-weight:400;font-size:2rem;margin:0 0 4px;text-wrap:balance}
+h2{font-family:var(--display);font-weight:400;font-size:1.25rem;margin:28px 0 6px;color:var(--gold)}
+p,li{margin:0 0 10px}
+ul{padding-left:22px;margin:0 0 10px}
+.date{color:var(--muted);margin:0 0 18px}
+.short{background:#00000040;border-radius:16px;padding:14px 18px;margin:0 0 6px}
+@media(max-width:600px){.card{padding:20px;border-radius:20px}h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="/">Jelly<span>Jar</span></a>
+  <main class="card">
+    <h1>Privacy</h1>
+    <p class="date">Last updated December 4, 2026</p>
+
+    <p class="short"><strong>The short version:</strong> JellyJar remembers your guesses so you can't play today's jar twice and so we can build the leaderboard and your stats. If you sign in with Google, we keep only Google's anonymous account ID. We never see your email or name, and we don't sell your data.</p>
+
+    <h2>What we store</h2>
+    <ul>
+      <li><strong>A random player ID.</strong> It sits in one cookie called <code>jj_pid</code>. It lets the game recognise you when you come back. It contains no personal details.</li>
+      <li><strong>Your game results.</strong> Your guesses, how many tries you took, and the days you played. We use these for the leaderboard, your streaks and your stats.</li>
+      <li><strong>Your leaderboard name,</strong> if you choose one. Other players can see it. Don't use your real name or anything private.</li>
+      <li><strong>Google sign-in (optional).</strong> If you sign in with Google, we store only the anonymous account ID Google gives us for you. It lets your streak follow you to other devices. We do not receive or store your email address, name or photo.</li>
+    </ul>
+
+    <h2>The cookie</h2>
+    <p>The <code>jj_pid</code> cookie is needed for the game to work, so it is set without asking. It lasts up to one year. If you clear your cookies and you are not signed in, the game will treat you as a new player and your earlier stats will no longer be linked to you.</p>
+
+    <h2>Hosting and logs</h2>
+    <p>JellyJar runs on Cloudflare. Like any website, Cloudflare processes technical information such as your IP address and browser type in order to deliver the page and protect it from abuse. We use this only to keep the site running and secure.</p>
+
+    <h2>Advertising</h2>
+    <p>JellyJar may show ads from Google. Google and its partners can use cookies or similar technology to show and measure ads. Where the law requires it, we ask for your choice first through a consent message, and you can change that choice later. You can also manage ad personalisation in your Google account's ad settings.</p>
+
+    <h2>How long we keep things</h2>
+    <p>We keep game results for as long as the game runs, so streaks and stats keep working. You can ask us to delete your data at any time.</p>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>Play without signing in. Everything except cross-device streaks works as a guest.</li>
+      <li>Ask us to see, correct or delete the data linked to your player ID or Google sign-in.</li>
+      <li>Sign out any time from the panel at the top of the game.</li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>JellyJar is a general-audience game. We do not knowingly collect personal information from children under 13, and the game does not ask for any.</p>
+
+    <h2>Contact</h2>
+    <p>Questions or deletion requests: <a href="mailto:privacy@yourdomain.com">privacy@yourdomain.com</a></p>
+
+    <h2>Changes</h2>
+    <p>If we change how JellyJar handles data, we will update this page and the date at the top.</p>
+  </main>
+  <p style="margin-top:20px"><a href="/">Back to the game</a></p>
+</div>
+</body>
+</html>

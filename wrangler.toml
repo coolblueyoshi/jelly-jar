@@ -1,0 +1,22 @@
+name = "jelly-jar"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# Static page. The worker runs first for /api/* and /jar/*, everything else is served as a plain file.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/jar/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jelly-jar"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+
+[[r2_buckets]]
+binding = "JARS"
+bucket_name = "jelly-jar-images"
+
+[vars]
+GOOGLE_CLIENT_ID = ""             # see README: Google sign-in
+BOARD_REQUIRES_SIGNIN = "false"
