@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JellyJar</title>
+<meta name="description" content="A daily jelly bean guessing game. Five guesses. One jar. New jar every midnight ET.">
+<meta property="og:title" content="JellyJar">
+<meta property="og:description" content="How many jelly beans are in the jar? Five guesses a day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: candy-shop counter. Jar on the left as the hero, guess slate on the right; leaderboard swaps in as a second tab. */
+:root{
+  --bg:#2b1b4a; --panel:#3a2663; --ink:#fff6ea; --muted:#c9b8ee;
+  --accent:#ff5c8a; --lime:#b6f23a; --sky:#5cd0ff; --gold:#ffcf4a;
+  --display:'Bagel Fat One','Arial Rounded MT Bold',system-ui,sans-serif;
+  --body:'DM Sans',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;
+  background-image:radial-gradient(circle at 20% 0%,#4a2f85 0,transparent 45%),radial-gradient(circle at 90% 100%,#5a2a6e 0,transparent 40%)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.logo{font-family:var(--display);font-size:2rem;letter-spacing:.5px;margin:0;line-height:1}
+.logo span{color:var(--accent)}
+.tabs{display:flex;gap:6px;background:#00000040;padding:5px;border-radius:999px}
+.tab{border:0;background:transparent;padding:9px 20px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--lime);color:#2b1b4a}
+.meta{display:flex;gap:16px;align-items:center;color:var(--muted);font-size:.9rem}
+.meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+.who{border:1px dashed var(--muted);background:transparent;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--muted)}
+main{margin-top:24px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}}
+.jarbox{text-align:center}
+.jarbox svg{width:100%;max-width:420px;height:auto;filter:drop-shadow(0 18px 24px #0006)}
+.j3{width:100%;max-width:420px;margin:0 auto;cursor:grab;touch-action:pan-y;user-select:none}
+.j3:active{cursor:grabbing}
+.j3 canvas{display:block;width:100%;height:auto}
+.jarcap{font-family:var(--display);font-size:1.1rem;margin:6px 0 0;color:var(--gold)}
+.jarsub{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.slate{background:var(--panel);border-radius:24px;padding:22px;box-shadow:0 0 0 2px #ffffff14 inset}
+h2{font-family:var(--display);font-weight:400;font-size:1.6rem;margin:0 0 4px}
+.lead{margin:0 0 16px;color:var(--muted)}
+.rows{display:grid;gap:8px;margin-bottom:16px}
+.row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;background:#00000033;border-radius:14px;padding:10px 12px;min-height:58px}
+.row .n{font-family:var(--display);color:var(--muted)}
+.row.empty{opacity:.45}
+.row .num{font-family:var(--display);font-size:1.35rem;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.row .hint{font-size:.85rem;color:var(--muted)}
+.heat{height:6px;border-radius:9px;background:#ffffff1a;margin-top:5px;overflow:hidden}
+.heat i{display:block;height:100%;border-radius:9px}
+.tag{font-weight:700;font-size:.85rem;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.tag.up{background:var(--sky);color:#12304a}
+.tag.down{background:var(--accent);color:#3a0a1c}
+.tag.hit{background:var(--lime);color:#2b1b4a}
+form{display:flex;gap:10px;flex-wrap:wrap}
+#guess{flex:1 1 160px;min-width:0;background:#fff6ea;color:#2b1b4a;border:0;border-radius:14px;padding:12px 16px;font-family:var(--display);font-size:1.6rem;letter-spacing:1px;text-align:center}
+#guess::placeholder{color:#b9a9d6;letter-spacing:0;font-size:1.2rem}
+.go{border:0;background:var(--accent);color:#fff;font-weight:700;border-radius:14px;padding:0 26px;min-height:52px;cursor:pointer;font-size:1rem;box-shadow:0 4px 0 #b32a57}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #b32a57}
+.go[disabled]{opacity:.4;cursor:not-allowed}
+.err{min-height:22px;margin:8px 2px 0;color:var(--gold);font-size:.9rem}
+.result{display:none;margin-top:14px;padding:16px;border-radius:16px;background:#00000040}
+.result.show{display:block}
+.result h3{margin:0 0 4px;font-family:var(--display);font-weight:400;font-size:1.3rem}
+.result p{margin:0 0 10px;color:var(--muted)}
+.share{border:2px solid var(--lime);background:transparent;color:var(--lime);font-weight:700;border-radius:12px;padding:9px 18px;cursor:pointer}
+.how{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:6px;color:var(--muted);font-size:.9rem}
+.how b{color:var(--ink)}
+/* leaderboard */
+.lb{background:var(--panel);border-radius:24px;padding:22px;box-shadow:0 0 0 2px #ffffff14 inset}
+.lbhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:12px}
+.lbnote{color:var(--muted);font-size:.9rem}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pill{background:#00000033;border-radius:12px;padding:8px 12px;font-size:.85rem;color:var(--muted)}
+.pill b{display:block;font-family:var(--display);font-weight:400;font-size:1.2rem;color:var(--ink)}
+.scroll{max-height:520px;overflow:auto;border-radius:14px;background:#00000026}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 14px;text-align:left}
+th{position:sticky;top:0;background:#25173f;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:1px}
+td.r,th.r{text-align:right}
+tbody tr:nth-child(even){background:#ffffff08}
+tr.me{background:var(--gold)!important;color:#2b1b4a;font-weight:700}
+.medal{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-family:var(--display);font-size:.85rem;background:#ffffff1a}
+.m1{background:var(--gold);color:#2b1b4a}.m2{background:#d9dde8;color:#2b1b4a}.m3{background:#e2915a;color:#2b1b4a}
+.dots{letter-spacing:3px}
+[hidden]{display:none!important}
+/* phones */
+body{overflow-x:hidden}
+.row>div{min-width:0}
+@media(max-width:820px){
+  .wrap{padding:14px 12px 40px}
+  header{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center}
+  .logo{font-size:1.6rem}
+  .tabs{grid-column:1/-1;order:3;width:100%}
+  .tab{flex:1;padding:10px 8px}
+  .meta{flex-direction:column;align-items:flex-end;gap:4px;font-size:.8rem}
+  main{margin-top:16px}
+  .game{gap:16px}
+  .jarbox svg,.j3{max-width:min(250px,62vw)}
+  .jarcap{font-size:1rem}
+  .jarsub{font-size:.85rem}
+  .slate,.lb{padding:16px;border-radius:20px}
+  h2{font-size:1.35rem}
+  .row{grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:8px 10px;min-height:54px}
+  .row .num{font-size:1.2rem}
+  .tag{font-size:.75rem;padding:4px 8px}
+  #guess{font-size:1.4rem;letter-spacing:1px;padding:12px 10px}
+  .go{flex:1 1 100%;min-height:50px}
+  .scroll{max-height:60vh}
+  th,td{padding:9px 8px;font-size:.9rem}
+  .pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  th{letter-spacing:.3px;font-size:.68rem}
+  td{white-space:nowrap}
+  .dots{letter-spacing:0;font-size:.8rem}
+  th,td{padding:9px 6px}
+}
+@media(max-width:360px){.logo{font-size:1.4rem}.meta{font-size:.75rem}}
+
+@media(prefers-reduced-motion:no-preference){
+  .row.fresh{animation:pop .35s ease-out}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+  .lid{transform-origin:200px 70px;animation:wob 6s ease-in-out infinite}
+  @keyframes wob{0%,92%,100%{transform:rotate(0)}95%{transform:rotate(-1.6deg)}98%{transform:rotate(1.2deg)}}
+}
+
+.j3 img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+.j3{aspect-ratio:480/576;position:relative}
+.j3 .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+.nickform{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.nickform input{flex:1 1 180px;min-width:0;border:0;border-radius:12px;padding:10px 14px;background:#fff6ea;color:#2b1b4a}
+.nickform button{border:0;border-radius:12px;padding:10px 18px;background:var(--lime);color:#2b1b4a;font-weight:700;cursor:pointer}
+.nickerr{width:100%;margin:0;color:var(--gold);font-size:.85rem}
+.sep td{text-align:center;color:var(--muted);font-size:.8rem}
+
+.panel{margin-top:12px;background:var(--panel);border-radius:18px;padding:14px 16px}
+.panel .nickform{margin:0}
+.acct{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--muted);font-size:.9rem}
+.acct p{margin:0;flex:1 1 220px}
+.linkbtn{border:1px solid var(--muted);background:transparent;border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--ink)}
+.stats{background:var(--panel);border-radius:24px;padding:22px;box-shadow:0 0 0 2px #ffffff14 inset}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.tile{background:#00000033;border-radius:14px;padding:12px;text-align:center}
+.tile b{display:block;font-family:var(--display);font-weight:400;font-size:1.8rem;line-height:1.1}
+.tile span{font-size:.78rem;color:var(--muted)}
+.dist{display:grid;gap:6px}
+.dist div{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:center}
+.dist i{display:block;min-width:26px;padding:3px 8px;border-radius:8px;background:var(--sky);color:#12304a;font-style:normal;font-weight:700;font-size:.85rem;text-align:right}
+.note{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#00000040;color:var(--gold);font-size:.9rem}
+@media(max-width:820px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{padding:16px;border-radius:20px}}
+.foot{margin-top:28px;text-align:center;font-size:.85rem}.foot a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="logo">Jelly<span>Jar</span></h1>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-play" aria-selected="true" aria-controls="view-play">Play</button>
+      <button class="tab" role="tab" id="tab-lb" aria-selected="false" aria-controls="view-lb">Leaderboard</button>
+      <button class="tab" role="tab" id="tab-st" aria-selected="false" aria-controls="view-st">Stats</button>
+    </div>
+    <div class="meta">
+      <span>New jar in <b id="countdown">--:--:--</b></span>
+      <button class="who" id="who" type="button">Loading...</button>
+    </div>
+  </header>
+  <div class="panel" id="panel" hidden>
+    <form class="nickform" id="nickform">
+      <input id="nick" maxlength="16" placeholder="Name on the leaderboard" aria-label="Leaderboard name">
+      <button type="submit">Save name</button>
+      <p class="nickerr" id="nickerr" role="alert"></p>
+    </form>
+    <div class="acct" id="acct"></div>
+  </div>
+
+  <main>
+    <section id="view-play" class="game" role="tabpanel" aria-labelledby="tab-play">
+      <div class="jarbox">
+        <div class="j3" id="jar3d" role="img" aria-label="A jar full of jelly beans. Drag to turn it."><div class="ph" id="jarph">Loading today's jar...</div></div>
+        <p class="jarcap" id="jarcap">Jar</p>
+        <p class="jarsub">How many jelly beans are inside? Drag the jar to turn it.</p>
+      </div>
+      <div class="slate">
+        <h2>Take your guess</h2>
+        <p class="lead">Five guesses. Guess any whole number with 2 to 5 digits, up to 30,000.</p>
+        <div class="rows" id="rows" aria-live="polite"></div>
+        <form id="form" autocomplete="off" novalidate>
+          <input id="guess" inputmode="numeric" maxlength="5" placeholder="e.g. 12500" aria-label="Your guess, 2 to 5 digits">
+          <button class="go" id="go" type="submit">Guess</button>
+        </form>
+        <p class="err" id="err" role="alert"></p>
+        <div class="result" id="result">
+          <h3 id="rtitle"></h3>
+          <p id="rbody"></p>
+          <button class="share" id="share" type="button">Copy result</button>
+        </div>
+        <ul class="how">
+          <li><b>Higher or lower.</b> Each guess tells you which way to go and how far off you are.</li>
+          <li><b>Round counts.</b> Every jar holds between 1,000 and 30,000 beans, and the count always ends in 0 or 5.</li>
+          <li><b>Every bean counts.</b> Each day's beans are poured into the jar and left to fall where they land. Nothing in it is filler.</li>
+          <li><b>Sweet spot.</b> Land within 1% of the real count to win. Fewer guesses rank higher.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="view-lb" class="lb" role="tabpanel" aria-labelledby="tab-lb" hidden>
+      <div class="lbhead">
+        <h2>Today's top 150</h2>
+        <span class="lbnote">Resets at 12:00 AM ET.</span>
+      </div>
+      <p class="note" id="lbwarn" hidden></p>
+      <div class="pills" id="pills"></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Rank</th><th>Player</th><th>Guesses</th><th class="r">Off by</th></tr></thead>
+          <tbody id="lbody"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="view-st" class="stats" role="tabpanel" aria-labelledby="tab-st" hidden>
+      <h2>Your stats</h2>
+      <p class="note" id="stwarn" hidden></p>
+      <div class="tiles" id="tiles"></div>
+      <h2 style="font-size:1.2rem">Guesses to solve</h2>
+      <div class="dist" id="dist"></div>
+    </section>
+  </main>
+  <footer class="foot"><a href="/privacy.html">Privacy</a></footer>
+</div>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var S=null, MAXG=5;
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function fmt(n){return n.toLocaleString('en-US')}
+  function api(path,opts){
+    opts=opts||{};opts.credentials='same-origin';
+    if(opts.body){opts.headers={'content-type':'application/json'}}
+    return fetch(path,opts).then(function(r){return r.json().catch(function(){return {}}).then(function(j){
+      if(!r.ok){var e=new Error(j.error||'Something went wrong. Try again.');e.status=r.status;throw e}return j})});
+  }
+
+  /* countdown to 12:00 AM ET */
+  var resetAt=0;
+  function tick(){
+    var left=Math.max(0,Math.round((resetAt-Date.now())/1000));
+    $('countdown').textContent=[Math.floor(left/3600),Math.floor(left%3600/60),left%60].map(function(v){return String(v).padStart(2,'0')}).join(':');
+    if(resetAt&&left===0){resetAt=0;setTimeout(function(){location.reload()},1500)}
+  }
+  setInterval(tick,1000);
+
+  /* jar viewer: pre-rendered turntable frames. Drag to scrub. */
+  function startJar(){
+    var box=$('jar3d'),n=S.frames,imgs=[],img=document.createElement('img'),loaded=0,idx=0,drag=false,lx=0,acc=0;
+    img.alt='';img.draggable=false;
+    for(var i=0;i<n;i++){(function(i){var im=new Image();im.onerror=function(){var p=$('jarph');if(p&&!loaded)p.textContent='Could not load today\'s jar. Refresh to try again.'};im.onload=function(){if(++loaded===1){img.src=imgs[0].src;box.appendChild(img);$('jarph').remove()}};im.src='/jar/'+S.day+'/'+i+'.webp';imgs.push(im)})(i)}
+    function show(k){idx=(k%n+n)%n;if(imgs[idx].complete)img.src=imgs[idx].src}
+    var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setInterval(function(){if(!drag&&!calm&&loaded===n)show(idx+1)},140);
+    box.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;acc=0;try{box.setPointerCapture(e.pointerId)}catch(_){}});
+    box.addEventListener('pointermove',function(e){if(!drag)return;acc+=e.clientX-lx;lx=e.clientX;var step=Math.max(10,box.clientWidth/n*1.6);while(acc>step){show(idx-1);acc-=step}while(acc<-step){show(idx+1);acc+=step}});
+    ['pointerup','pointercancel'].forEach(function(t){box.addEventListener(t,function(){drag=false})});
+  }
+
+  /* rows */
+  function heatColor(c){return 'hsl('+Math.round(200-c*200)+' 90% 58%)'}
+  function heatLabel(p){return p<=1?'Sweet spot':p<5?'Scorching':p<15?'Hot':p<35?'Warm':p<70?'Cool':'Ice cold'}
+  function render(fresh){
+    var rows=$('rows');rows.innerHTML='';
+    for(var i=0;i<MAXG;i++){
+      var d=document.createElement('div'),g=S.guesses[i];
+      d.className='row'+(g?'':' empty')+(fresh&&i===S.guesses.length-1?' fresh':'');
+      if(!g){d.innerHTML='<span class="n">'+(i+1)+'</span><span class="hint">Guess '+(i+1)+'</span><span></span>'}
+      else{
+        var p=g.off,close=Math.max(0,1-p/60);
+        d.innerHTML='<span class="n">'+(i+1)+'</span><div><div class="num">'+fmt(+g.g)+'</div><div class="hint">'+heatLabel(p)+' \u00b7 '+(g.hit?'within 1%':(p<10?p.toFixed(1):Math.round(p))+'% off')+'</div><div class="heat"><i style="width:'+(8+close*92)+'%;background:'+heatColor(close)+'"></i></div></div><span class="tag '+(g.hit?'hit':g.dir)+'">'+(g.hit?'Got it':g.dir==='up'?'Go higher':'Go lower')+'</span>';
+      }
+      rows.appendChild(d);
+    }
+    if(S.done){
+      $('go').disabled=true;$('guess').disabled=true;$('result').classList.add('show');
+      $('rtitle').textContent=S.won?'Sweet! Solved in '+S.guesses.length+'.':'Out of guesses.';
+      $('rbody').textContent='The jar held '+fmt(S.answer)+' jelly beans. Come back at midnight ET for a new jar.';
+    }
+  }
+
+  $('guess').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,5);$('err').textContent=''});
+  $('form').addEventListener('submit',function(e){
+    e.preventDefault();if(!S||S.done)return;
+    var v=$('guess').value.trim();
+    if(!/^\d{2,5}$/.test(v)){$('err').textContent='Enter a whole number with 2 to 5 digits, up to 30,000.';return}
+    if(+v>30000){$('err').textContent='Every jar holds 30,000 beans or fewer. Try a lower number.';return}
+    if(S.guesses.some(function(x){return +x.g===+v})){$('err').textContent='You already guessed that number. Try a different one.';return}
+    $('go').disabled=true;
+    api('/api/guess',{method:'POST',body:JSON.stringify({guess:v})}).then(function(r){
+      S.guesses.push({g:r.g,dir:r.dir,off:r.off,hit:r.hit});S.done=r.done;S.won=r.won;S.answer=r.answer;
+      $('guess').value='';$('err').textContent='';render(true);
+      if(!S.done){$('go').disabled=false;$('guess').focus()}
+    }).catch(function(er){$('err').textContent=er.message;$('go').disabled=!!(S&&S.done)});
+  });
+  $('share').addEventListener('click',function(){
+    var b=this,lines=S.guesses.map(function(g){return g.hit?'\ud83d\udfe2':g.off<10?'\ud83d\udfe0':g.off<35?'\ud83d\udfe1':'\ud83d\udd35'}).join('');
+    var txt='JellyJar #'+S.jarNo+' '+(S.won?S.guesses.length:'X')+'/'+MAXG+'\n'+lines+'\n'+location.origin;
+    try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Copied'},function(){b.textContent='Copy blocked'})}catch(e){b.textContent='Copy blocked'}
+  });
+
+  /* name */
+  $('who').addEventListener('click',function(){var f=$('panel');f.hidden=!f.hidden;if(!f.hidden)$('nick').focus()});
+  $('nickform').addEventListener('submit',function(e){
+    e.preventDefault();
+    api('/api/nick',{method:'POST',body:JSON.stringify({nick:$('nick').value})}).then(function(r){
+      S.nick=r.nick;$('who').textContent=r.nick;$('panel').hidden=true;$('nickerr').textContent=''})
+      .catch(function(er){$('nickerr').textContent=er.message});
+  });
+
+  /* tabs + leaderboard */
+  var tp=$('tab-play'),tl=$('tab-lb'),ts=$('tab-st');
+  function show(which){
+    $('view-play').hidden=which!=='play';$('view-lb').hidden=which!=='lb';$('view-st').hidden=which!=='st';
+    tp.setAttribute('aria-selected',which==='play');tl.setAttribute('aria-selected',which==='lb');ts.setAttribute('aria-selected',which==='st');
+    if(which==='lb')board();if(which==='st')stats();
+  }
+  tp.onclick=function(){show('play')};tl.onclick=function(){show('lb')};ts.onclick=function(){show('st')};
+  function stats(){
+    var w=$('stwarn');w.hidden=!!(S&&S.signedIn)||!(S&&S.googleClientId);
+    w.textContent='Sign in with Google (tap your name at the top) to keep your streak on every device.';
+    api('/api/stats').then(function(s){
+      $('tiles').innerHTML='<div class="tile"><b>'+s.played+'</b><span>Played</span></div><div class="tile"><b>'+s.winPct+'%</b><span>Solved</span></div><div class="tile"><b>'+s.current+'</b><span>Current streak</span></div><div class="tile"><b>'+s.best+'</b><span>Best streak</span></div>';
+      var mx=Math.max(1,Math.max.apply(null,s.dist)),h='';
+      s.dist.forEach(function(c,i){h+='<div><span>'+(i+1)+'</span><i style="width:'+Math.max(8,Math.round(c/mx*100))+'%">'+c+'</i></div>'});
+      $('dist').innerHTML=h;
+    }).catch(function(er){$('tiles').textContent=er.message});
+  }
+  function board(){
+    $('lbody').innerHTML='<tr><td colspan="4">Loading...</td></tr>';
+    api('/api/leaderboard').then(function(b){
+      var s=b.stats,lw=$('lbwarn');
+      lw.hidden=!(b.requiresSignIn&&!b.eligible);
+      lw.textContent='The leaderboard is for signed-in players. Tap your name at the top to sign in with Google.';
+      $('pills').innerHTML='<div class="pill"><b>'+fmt(s.players)+'</b>players today</div><div class="pill"><b>'+fmt(s.t1)+'</b>in one guess</div><div class="pill"><b>'+fmt(s.t2)+'</b>in two</div><div class="pill"><b>'+fmt(s.t3)+'</b>in three</div>';
+      var h='';
+      function dots(t){var d='';for(var i=0;i<5;i++)d+=i<t?'\u25cf':'\u25cb';return d}
+      b.rows.forEach(function(r){
+        var m=r.rank<4?'<span class="medal m'+r.rank+'">'+r.rank+'</span>':r.rank;
+        h+='<tr'+(r.me?' class="me"':'')+'><td>'+m+'</td><td>'+esc(r.nick)+'</td><td><span class="dots">'+dots(r.tries)+'</span> '+r.tries+'</td><td class="r">'+r.off.toFixed(2)+'%</td></tr>';
+      });
+      if(b.you)h+='<tr class="sep"><td colspan="4">&middot;&middot;&middot;</td></tr><tr class="me"><td>'+b.you.rank+'</td><td>You</td><td><span class="dots">'+dots(b.you.tries)+'</span> '+b.you.tries+'</td><td class="r">'+b.you.off.toFixed(2)+'%</td></tr>';
+      if(!h)h='<tr><td colspan="4">No one has solved today\'s jar yet. Be the first.</td></tr>';
+      $('lbody').innerHTML=h;
+    }).catch(function(er){$('lbody').innerHTML='<tr><td colspan="4">'+esc(er.message)+'</td></tr>'});
+  }
+
+  function drawAccount(){
+    var a=$('acct');
+    if(S.signedIn){
+      a.innerHTML='<p>Signed in with Google. Your streak and stats follow you to any device.</p><button class="linkbtn" id="signout" type="button">Sign out</button>';
+      $('signout').onclick=function(){api('/api/auth/signout',{method:'POST',body:'{}'}).then(function(){location.reload()})};
+    }else if(S.googleClientId){
+      a.innerHTML='<p>Sign in to keep your streak across devices'+(S.boardRequiresSignIn?' and appear on the leaderboard':'')+'.</p><div id="gbtn"></div>';
+      var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+      sc.onload=function(){
+        google.accounts.id.initialize({client_id:S.googleClientId,callback:function(resp){
+          api('/api/auth/google',{method:'POST',body:JSON.stringify({credential:resp.credential})}).then(function(){location.reload()})
+            .catch(function(er){$('nickerr').textContent=er.message});
+        }});
+        google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with'});
+      };
+      document.head.appendChild(sc);
+    }else{a.innerHTML='<p>Playing as a guest. This browser remembers your games.</p>'}
+  }
+  api('/api/today').then(function(t){
+    S=t;drawAccount();resetAt=Date.now()+t.msToReset;tick();
+    $('who').textContent=t.nick;
+    $('jarcap').textContent='Jar #'+t.jarNo+' \u00b7 '+new Date(t.day+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'});
+    startJar();render(false);
+  }).catch(function(er){
+    $('jarph').textContent=er.message;$('who').textContent='Offline';$('go').disabled=true;$('guess').disabled=true;
+  });
+})();
+</script>
+</body>
+</html>
